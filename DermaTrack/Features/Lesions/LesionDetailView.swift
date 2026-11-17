@@ -196,6 +196,14 @@ struct LesionDetailView: View {
                 }
             }
 
+            Section("Udostepnianie dermatologowi") {
+                NavigationLink {
+                    ShareLesionView(lesionID: lesionID)
+                } label: {
+                    Label("Udostepnij dermatologowi", systemImage: "person.crop.circle.badge.checkmark")
+                }
+            }
+
             Section("Historia zdjec") {
 
                 // Fotografowanie aparatem
