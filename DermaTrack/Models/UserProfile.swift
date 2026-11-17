@@ -5,15 +5,15 @@
 //  Created by Julia Marek on 29/10/2026.
 //
 
-
 import Foundation
 
-enum UserRole: String, Codable {
+nonisolated enum UserRole: String, Codable, Sendable {
     case patient
     case dermatologist
 }
 
-struct UserProfile: Decodable {
+nonisolated struct UserProfile: Decodable, Sendable {
+
     let id: UUID
     let displayName: String?
     let role: UserRole

@@ -2,13 +2,10 @@ import SwiftUI
 import LocalAuthentication
 
 struct SettingsView: View {
-
-    // MARK: - Mapa ciała
+    @EnvironmentObject private var auth: AuthViewModel
 
     @AppStorage("bodySilhouetteStyle")
     private var silhouetteStyle = BodySilhouetteStyle.male.rawValue
-
-    // MARK: - Blokada biometryczna
 
     @AppStorage("biometricLockEnabled")
     private var biometricLockEnabled = false
@@ -16,135 +13,102 @@ struct SettingsView: View {
     @State private var isAuthenticating = false
     @State private var showAuthError = false
     @State private var authErrorMessage = ""
+    @State private var showLogoutConfirmation = false
 
     private let biometricService = BiometricAuthService()
-
-    // MARK: - Widok główny
 
     var body: some View {
         NavigationStack {
             Form {
-
-                // MARK: Mapa ciała
-
                 Section("Mapa ciała") {
-                    Picker(
-                        "Rodzaj sylwetki",
-                        selection: $silhouetteStyle
-                    ) {
+                    Picker("Rodzaj sylwetki", selection: $silhouetteStyle) {
                         ForEach(BodySilhouetteStyle.allCases) { style in
-                            Text(style.title)
-                                .tag(style.rawValue)
+                            Text(style.title).tag(style.rawValue)
                         }
                     }
                     .pickerStyle(.segmented)
-
-                    Text(
-                        "Wybrana sylwetka będzie używana na mapie ciała."
-                    )
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    Text("Wybrana sylwetka będzie używana na mapie ciała.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
 
-                // MARK: Bezpieczeństwo
-
                 Section {
-                    Toggle(
-                        isOn: Binding(
-                            get: {
-                                biometricLockEnabled
-                            },
-                            set: { newValue in
-                                changeBiometricLock(to: newValue)
-                            }
-                        )
-                    ) {
-                        Label(
-                            "Blokada biometryczna",
-                            systemImage: "faceid"
-                        )
+                    Toggle(isOn: Binding(
+                        get: { biometricLockEnabled },
+                        set: { changeBiometricLock(to: $0) }
+                    )) {
+                        Label("Blokada biometryczna", systemImage: "faceid")
                     }
                     .disabled(isAuthenticating)
 
                     if isAuthenticating {
                         HStack(spacing: 12) {
                             ProgressView()
-
                             Text("Weryfikowanie tożsamości...")
                                 .foregroundStyle(.secondary)
                         }
                     }
-
-                    LabeledContent(
-                        "Metoda odblokowania",
-                        value: biometricService.biometricName
-                    )
-
+                    LabeledContent("Metoda odblokowania", value: biometricService.biometricName)
                 } header: {
                     Text("Bezpieczeństwo")
                 } footer: {
-                    Text(
-                        "Po włączeniu blokady dostęp do DermaTrack będzie wymagał uwierzytelnienia za pomocą Face ID, Touch ID lub kodu urządzenia. Funkcja nie zastępuje logowania do konta."
-                    )
+                    Text("Blokada biometryczna nie zastępuje logowania do konta Supabase.")
                 }
 
-                // MARK: Informacje
+                Section("Konto") {
+                    Button(role: .destructive) {
+                        showLogoutConfirmation = true
+                    } label: {
+                        Label("Wyloguj się", systemImage: "rectangle.portrait.and.arrow.right")
+                    }
+                    .disabled(auth.isLoading)
+
+                    if let message = auth.errorMessage {
+                        Text(message)
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                    }
+                }
 
                 Section("Informacje") {
-                    LabeledContent(
-                        "Aplikacja",
-                        value: "DermaTrack"
-                    )
-
-                    LabeledContent(
-                        "Wersja",
-                        value: "0.1"
-                    )
+                    LabeledContent("Aplikacja", value: "DermaTrack")
+                    LabeledContent("Wersja", value: "0.1")
                 }
             }
             .navigationTitle("Ustawienia")
-            .alert(
-                "Nie udało się zmienić blokady",
-                isPresented: $showAuthError
-            ) {
+            .alert("Nie udało się zmienić blokady", isPresented: $showAuthError) {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(authErrorMessage)
             }
+            .confirmationDialog(
+                "Wylogować się z DermaTrack?",
+                isPresented: $showLogoutConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("Wyloguj", role: .destructive) {
+                    Task { await auth.logout() }
+                }
+                Button("Anuluj", role: .cancel) {}
+            }
         }
     }
 
-    // MARK: - Zmiana ustawienia blokady
-
     private func changeBiometricLock(to newValue: Bool) {
-        guard !isAuthenticating else {
-            return
-        }
-
-        // Nie zmieniamy ustawienia przed uwierzytelnieniem.
+        guard !isAuthenticating else { return }
         isAuthenticating = true
-
         Task { @MainActor in
-            defer {
-                isAuthenticating = false
-            }
-
+            defer { isAuthenticating = false }
             do {
-                let authenticated =
-                    try await biometricService.authenticate()
-
+                let authenticated = try await biometricService.authenticate()
                 if authenticated {
                     biometricLockEnabled = newValue
                 } else {
-                    authErrorMessage =
-                        "Nie udało się potwierdzić tożsamości."
+                    authErrorMessage = "Nie udało się potwierdzić tożsamości."
                     showAuthError = true
                 }
-
             } catch {
-                authErrorMessage =
-                    "Uwierzytelnianie nie powiodło się: \(error.localizedDescription)"
-
+                authErrorMessage = "Uwierzytelnianie nie powiodło się: \(error.localizedDescription)"
                 showAuthError = true
             }
         }
@@ -153,4 +117,5 @@ struct SettingsView: View {
 
 #Preview {
     SettingsView()
+        .environmentObject(AuthViewModel())
 }

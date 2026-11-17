@@ -53,6 +53,14 @@ struct LesionDetailView: View {
                 )
             }
         }
+        .task(id: lesionID) {
+            do {
+                try await lesionService.refreshPhotos(for: lesionID)
+            } catch {
+                photoErrorMessage = error.localizedDescription
+                showPhotoError = true
+            }
+        }
         .navigationTitle("Szczegoly zmiany")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -124,10 +132,14 @@ struct LesionDetailView: View {
         ) {
             Button("Usun zdjecie", role: .destructive) {
                 if let url = photoToDelete {
-                    lesionService.deletePhoto(
-                        at: url,
-                        for: lesionID
-                    )
+                    Task {
+                        do {
+                            try await lesionService.deletePhoto(at: url, for: lesionID)
+                        } catch {
+                            photoErrorMessage = error.localizedDescription
+                            showPhotoError = true
+                        }
+                    }
                 }
                 photoToDelete = nil
             }
@@ -136,7 +148,7 @@ struct LesionDetailView: View {
                 photoToDelete = nil
             }
         } message: {
-            Text("Fotografia zostanie usunieta z lokalnej dokumentacji.")
+            Text("Fotografia zostanie usunieta z Supabase Storage i historii.")
         }
 
         // Bledy importowania
@@ -340,7 +352,7 @@ struct LesionDetailView: View {
                 return
             }
 
-            try lesionService.addPhoto(
+            try await lesionService.addPhoto(
                 data,
                 to: lesionID
             )

@@ -88,8 +88,19 @@ struct CameraView: View {
                 }
             }
             .onAppear {
-                loadReferenceImage()
                 camera.start()
+            }
+            .task {
+                do {
+                    try await lesionService.refreshPhotos(for: lesionID)
+                } catch {
+                    // Brak synchronizacji nie blokuje wykonania nowego zdjecia.
+                    referenceImage = nil
+                    overlayEnabled = false
+                    return
+                }
+                guard !Task.isCancelled else { return }
+                loadReferenceImage()
             }
             .onDisappear {
                 camera.stop()
@@ -369,18 +380,15 @@ struct CameraView: View {
 
         isSaving = true
 
-        do {
-            try lesionService.addPhoto(
-                data,
-                to: lesionID
-            )
-
-            camera.stop()
-            dismiss()
-
-        } catch {
-            isSaving = false
-            saveError = true
+        Task {
+            do {
+                try await lesionService.addPhoto(data, to: lesionID)
+                camera.stop()
+                dismiss()
+            } catch {
+                isSaving = false
+                saveError = true
+            }
         }
     }
 }

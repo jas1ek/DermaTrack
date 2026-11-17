@@ -68,7 +68,8 @@ struct PhotoComparisonView: View {
         }
         .navigationTitle("Porównanie zdjęć")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
+        .task(id: lesionID) {
+            try? await lesionService.refreshPhotos(for: lesionID)
             setDefaultPhotos()
         }
         .onChange(of: lesionService.photoVersion) { _, _ in

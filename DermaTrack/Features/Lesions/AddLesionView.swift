@@ -323,10 +323,10 @@ struct AddLesionView: View {
             return
         }
 
-        // Temporary local photo staging. Supabase Storage is the next integration stage.
+        // Wysylaj kazde zdjecie do prywatnego Supabase Storage.
         while !stagedPhotos.isEmpty {
             do {
-                try lesionService.addPhoto(stagedPhotos[0], to: lesionID)
+                try await lesionService.addPhoto(stagedPhotos[0], to: lesionID)
                 stagedPhotos.removeFirst()
             } catch {
                 showSaveError = true

@@ -116,8 +116,19 @@ private struct UpdateBackendLesion: Encodable {
 
 // MARK: - Odpowiedź zawierająca UUID
 
-private struct BackendLesionID: Decodable {
+private struct BackendLesionID: Decodable, Sendable {
     let id: UUID
+
+    nonisolated init(from decoder: Decoder) throws {
+        let container = try decoder.container(
+            keyedBy: CodingKeys.self
+        )
+        id = try container.decode(UUID.self, forKey: .id)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+    }
 }
 
 // MARK: - Błędy

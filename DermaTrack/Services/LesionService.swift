@@ -11,6 +11,10 @@ final class LesionService: ObservableObject {
     @Published private(set) var errorMessage: String?
 
     private let backend = LesionBackendService()
+    private let photoBackend = PhotoStorageService()
+
+    // Metadane fotografii pobrane z Supabase - nigdy ze wspolnego UserDefaults.
+    private var photoRecords: [UUID: [LesionPhotoRecord]] = [:]
     private var activeUserID: UUID?
     // Legacy UserDefaults data is deliberately NOT imported automatically.
     // Historical key: dermatrack.lesions.v1 - leave untouched for migration.
@@ -24,6 +28,8 @@ final class LesionService: ObservableObject {
 
         if activeUserID != userID {
             lesions = []
+            photoRecords = [:]
+            photoVersion += 1
             activeUserID = userID
         }
         isLoading = true
@@ -42,6 +48,11 @@ final class LesionService: ObservableObject {
     }
 
     func clearSession() {
+        if let oldUser = activeUserID {
+            // Czyscimy tylko cache zdalnych zdjec. Legacy pozostaje do migracji.
+            try? FileManager.default.removeItem(at: remoteCacheRoot(for: oldUser))
+        }
+        photoRecords = [:]
         activeUserID = nil
         lesions = []
         errorMessage = nil
@@ -81,6 +92,9 @@ final class LesionService: ObservableObject {
 
     func delete(id: UUID) async throws {
         let userID = try requireUser()
+        // Nie usuwaj znamienia z fotografia bez kontroli jej usuniecia w Storage.
+        let linked = try await photoBackend.getPhotoHistory(for: id)
+        guard linked.isEmpty else { throw PhotoError.photosMustBeRemoved }
         try await backend.deleteLesion(id: id)
         guard activeUserID == userID,
               AuthService.shared.currentUserID() == userID else {
@@ -99,72 +113,135 @@ final class LesionService: ObservableObject {
         for id in ids { try await delete(id: id) }
     }
 
-    // Until Storage integration, photos remain local AND are scoped to user ID.
-    // Legacy Documents/LesionPhotos/<lesionId> files are preserved for migration,
-    // but deliberately not visible between user accounts.
-    func addPhoto(_ data: Data, to lesionID: UUID) throws {
+    // MARK: - Fotografie z Supabase Storage
+
+    // Historyczne pliki Documents/LesionPhotos pozostaja nietkniete.
+    // Nowe zdjecia sa w Supabase; lokalnie tylko cache do wyswietlania.
+
+    func refreshPhotos(for lesionID: UUID) async throws {
         let userID = try requireUser()
         guard lesions.contains(where: { $0.id == lesionID }) else {
             throw PhotoError.invalidLesion
         }
+
+        let records = try await photoBackend.getPhotoHistory(for: lesionID)
+        let dir = remotePhotoDirectory(for: lesionID, userID: userID)
+        try FileManager.default.createDirectory(
+            at: dir, withIntermediateDirectories: true, attributes: nil
+        )
+        // Brak czesci zdjec w cache? Pobierz je pojedynczo.
+        for record in records {
+            try ensureSession(userID)
+            let file = dir.appendingPathComponent("\(record.id.uuidString).jpg")
+            if !FileManager.default.fileExists(atPath: file.path) {
+                let data = try await photoBackend.downloadPhoto(storagePath: record.storagePath)
+                try ensureSession(userID)
+                guard UIImage(data: data) != nil else {
+                    throw PhotoError.invalidImage
+                }
+                try data.write(to: file, options: [.atomic, .completeFileProtection])
+            }
+        }
+        try ensureSession(userID)
+
+        // Serwer jest zrodlem prawdy. Usun stare elementy tylko z cache Supabase.
+        let validFiles = Set(records.map { "\($0.id.uuidString).jpg" })
+        let local = (try? FileManager.default.contentsOfDirectory(
+            at: dir, includingPropertiesForKeys: nil
+        )) ?? []
+        for file in local where file.pathExtension == "jpg" &&
+            !validFiles.contains(file.lastPathComponent) {
+            try? FileManager.default.removeItem(at: file)
+        }
+
+        photoRecords[lesionID] = records
+        photoVersion += 1
+    }
+
+    func addPhoto(_ data: Data, to lesionID: UUID) async throws {
+        let userID = try requireUser()
+        guard lesions.contains(where: { $0.id == lesionID }) else {
+            throw PhotoError.invalidLesion
+        }
+        // UIImage obsluguje HEIC/PNG z PhotosPicker. Storage przyjmuje JPEG.
         guard let image = UIImage(data: data),
-              let jpegData = image.jpegData(compressionQuality: 0.85) else {
+              let jpeg = image.jpegData(compressionQuality: 0.85) else {
             throw PhotoError.invalidImage
         }
-        let directory = photoDirectory(for: lesionID, userID: userID)
-        try FileManager.default.createDirectory(
-            at: directory, withIntermediateDirectories: true
-        )
-        let timestamp = Int(Date().timeIntervalSince1970 * 1000)
-        let filename = "\(timestamp)-\(UUID().uuidString).jpg"
-        let url = directory.appendingPathComponent(filename)
-        try jpegData.write(to: url, options: [.atomic, .completeFileProtection])
-        photoVersion += 1
+        _ = try await photoBackend.addPhoto(to: lesionID, imageData: jpeg)
+        try ensureSession(userID)
+        // Upload i metadane sa juz zapisane. Nie wymuszamy ponownego uploadu,
+        // jesli chwilowo nie udalo sie pobrac podgladu z chmury.
+        do {
+            try await refreshPhotos(for: lesionID)
+        } catch {
+            errorMessage = "Zdjecie zapisano w Supabase, ale odswiezenie historii nie powiodlo sie."
+        }
     }
 
     func photoURLs(for lesionID: UUID) -> [URL] {
         guard let userID = activeUserID,
               AuthService.shared.currentUserID() == userID,
               lesions.contains(where: { $0.id == lesionID }) else { return [] }
-        let directory = photoDirectory(for: lesionID, userID: userID)
-        guard let files = try? FileManager.default.contentsOfDirectory(
-            at: directory, includingPropertiesForKeys: nil
-        ) else { return [] }
-        return files
-            .filter { $0.pathExtension.lowercased() == "jpg" }
-            .sorted { $0.lastPathComponent < $1.lastPathComponent }
-    }
-
-    func deletePhoto(at url: URL, for lesionID: UUID) {
-        guard let userID = try? requireUser(),
-              lesions.contains(where: { $0.id == lesionID }) else { return }
-        let directory = photoDirectory(for: lesionID, userID: userID)
-        guard url.deletingLastPathComponent().standardizedFileURL
-                == directory.standardizedFileURL else { return }
-        do {
-            try FileManager.default.removeItem(at: url)
-            photoVersion += 1
-        } catch {
-            errorMessage = "Nie udało się usunąć lokalnego zdjęcia."
+        let dir = remotePhotoDirectory(for: lesionID, userID: userID)
+        // Backend zwraca od najnowszych, UI oczekuje od najstarszych.
+        return (photoRecords[lesionID] ?? []).reversed().compactMap { record in
+            let file = dir.appendingPathComponent("\(record.id.uuidString).jpg")
+            return FileManager.default.fileExists(atPath: file.path) ? file : nil
         }
     }
 
+    func deletePhoto(at url: URL, for lesionID: UUID) async throws {
+        let userID = try requireUser()
+        let dir = remotePhotoDirectory(for: lesionID, userID: userID)
+        guard url.deletingLastPathComponent().standardizedFileURL
+                == dir.standardizedFileURL,
+              let photoID = UUID(uuidString: url.deletingPathExtension().lastPathComponent),
+              photoRecords[lesionID]?.contains(where: { $0.id == photoID }) == true else {
+            throw PhotoError.invalidPhoto
+        }
+        try await photoBackend.deletePhoto(photoID: photoID)
+        try ensureSession(userID)
+        try? FileManager.default.removeItem(at: url)
+        photoRecords[lesionID]?.removeAll(where: { $0.id == photoID })
+        photoVersion += 1
+    }
+
+    private func ensureSession(_ expected: UUID) throws {
+        guard activeUserID == expected,
+              AuthService.shared.currentUserID() == expected else {
+            throw LesionError.sessionChanged
+        }
+    }
+
+    private func remoteCacheRoot(for userID: UUID) -> URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("DermaTrackPhotos", isDirectory: true)
+            .appendingPathComponent(userID.uuidString, isDirectory: true)
+    }
+
+    private func remotePhotoDirectory(for id: UUID, userID: UUID) -> URL {
+        remoteCacheRoot(for: userID)
+            .appendingPathComponent(id.uuidString, isDirectory: true)
+    }
+
     private func photoDirectory(for id: UUID, userID: UUID) -> URL {
-        let documents = FileManager.default.urls(
-            for: .documentDirectory, in: .userDomainMask
-        )[0]
-        return documents
+        // Stara lokalizacja - tylko do zachowania starszych danych.
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("LesionPhotos", isDirectory: true)
             .appendingPathComponent(userID.uuidString, isDirectory: true)
             .appendingPathComponent(id.uuidString, isDirectory: true)
     }
 
     enum PhotoError: LocalizedError {
-        case invalidLesion, invalidImage
+        case invalidLesion, invalidImage, invalidPhoto, photosMustBeRemoved
         var errorDescription: String? {
             switch self {
             case .invalidLesion: return "Nie znaleziono znamienia."
-            case .invalidImage: return "Nieprawidłowy obraz."
+            case .invalidImage: return "Nieprawidlowy obraz."
+            case .invalidPhoto: return "Nie znaleziono zdjecia w historii tego pacjenta."
+            case .photosMustBeRemoved:
+                return "Przed usunieciem znamienia usun jego zdjecia z historii Supabase."
             }
         }
     }
