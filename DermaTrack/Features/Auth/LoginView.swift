@@ -1,10 +1,10 @@
+
 //
 //  LoginView.swift
 //  DermaTrack
 //
 //  Created by Julia Marek on 11/10/2026.
 //
-
 
 import SwiftUI
 
@@ -55,6 +55,15 @@ struct LoginView: View {
                         email.isEmpty ||
                         password.isEmpty
                     )
+
+                    // Resetowanie hasła przez e-mail
+                    NavigationLink {
+                        ForgotPasswordView()
+                    } label: {
+                        Text("Nie pamiętasz hasła?")
+                            .font(.callout)
+                            .foregroundStyle(.blue)
+                    }
                 }
 
                 if let error = auth.errorMessage {

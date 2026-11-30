@@ -52,5 +52,39 @@ final class AuthService {
             return false
         }
     }
+    
+    func sendPasswordReset(email: String) async throws {
+        let cleanedEmail = email.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+
+        guard !cleanedEmail.isEmpty else {
+            throw PasswordResetError.emptyEmail
+        }
+
+        try await client.auth.resetPasswordForEmail(
+            cleanedEmail,
+            redirectTo: URL(string: "dermatrack://reset-password")
+        )
+    }
+    
+    func updatePassword(_ newPassword: String) async throws {
+        try await client.auth.update(
+            user: UserAttributes(password: newPassword)
+        )
+    }
+
+
+}
+
+enum PasswordResetError: LocalizedError {
+    case emptyEmail
+
+    var errorDescription: String? {
+        switch self {
+        case .emptyEmail:
+            return "Podaj adres e-mail."
+        }
+    }
 }
 
