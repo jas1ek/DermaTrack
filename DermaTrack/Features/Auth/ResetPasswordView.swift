@@ -29,7 +29,7 @@ struct ResetPasswordView: View {
             } header: {
                 Text("Ustaw nowe hasło")
             } footer: {
-                Text("Hasło powinno mieć co najmniej 8 znaków.")
+                Text("Hasło powinno mieć co najmniej 12 znaków.")
             }
 
             Section {
@@ -48,7 +48,7 @@ struct ResetPasswordView: View {
                 .disabled(
                     isLoading ||
                     passwordChanged ||
-                    password.count < 8 ||
+                    password.count < 12 ||
                     password != confirmPassword
                 )
             }
@@ -84,7 +84,11 @@ struct ResetPasswordView: View {
             password = ""
             confirmPassword = ""
         } catch {
-            message = "Nie udało się zmienić hasła. Sprawdź link resetujący."
+            let errorDescription = error.localizedDescription
+
+            print("PASSWORD RESET ERROR: \(errorDescription)")
+
+            message = "Nie udało się zmienić hasła: \(errorDescription)"
         }
     }
 }
