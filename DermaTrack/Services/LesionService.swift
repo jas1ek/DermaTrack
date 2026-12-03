@@ -92,17 +92,43 @@ final class LesionService: ObservableObject {
 
     func delete(id: UUID) async throws {
         let userID = try requireUser()
-        // Nie usuwaj znamienia z fotografia bez kontroli jej usuniecia w Storage.
-        let linked = try await photoBackend.getPhotoHistory(for: id)
-        guard linked.isEmpty else { throw PhotoError.photosMustBeRemoved }
-        try await backend.deleteLesion(id: id)
-        guard activeUserID == userID,
-              AuthService.shared.currentUserID() == userID else {
-            throw LesionError.sessionChanged
+
+        // Pobierz zdjecia przypisane do znamienia.
+        let linkedPhotos = try await photoBackend.getPhotoHistory(for: id)
+
+        // Usuwaj zdjecia pojedynczo, razem z metadanymi.
+        for photo in linkedPhotos {
+            try ensureSession(userID)
+            try await photoBackend.deletePhoto(photoID: photo.id)
         }
+
+        try ensureSession(userID)
+
+        // Potwierdz, ze w bazie nie zostaly zdjecia.
+        let remainingPhotos = try await photoBackend.getPhotoHistory(for: id)
+
+        guard remainingPhotos.isEmpty else {
+            throw PhotoError.photosMustBeRemoved
+        }
+
+        // Usun znamię dopiero po usunieciu jego zdjec.
+        try await backend.deleteLesion(id: id)
+
+        try ensureSession(userID)
+
+        // Aktualizacja lokalnego stanu po usunieciu w Supabase.
         lesions.removeAll { $0.id == id }
-        // Local photo cleanup happens only after confirmed deletion.
-        try? FileManager.default.removeItem(at: photoDirectory(for: id, userID: userID))
+        photoRecords.removeValue(forKey: id)
+
+        // Czyszczenie lokalnego cache fotografii.
+        try? FileManager.default.removeItem(
+            at: remotePhotoDirectory(for: id, userID: userID)
+        )
+
+        try? FileManager.default.removeItem(
+            at: photoDirectory(for: id, userID: userID)
+        )
+
         photoVersion += 1
     }
 

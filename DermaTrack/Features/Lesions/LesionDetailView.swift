@@ -19,6 +19,10 @@ struct LesionDetailView: View {
     @State private var showDeleteConfirmation = false
     @State private var showRemoteDeleteError = false
     @State private var remoteDeleteErrorMessage = ""
+    @State private var isDeletingLesion = false
+
+    private let biometricService = BiometricAuthService()
+    
     @State private var photoToDelete: URL?
 
     @State private var showPhotoError = false
@@ -104,15 +108,10 @@ struct LesionDetailView: View {
         ) {
             Button("Usun zmiane", role: .destructive) {
                 Task {
-                    do {
-                        try await lesionService.delete(id: lesionID)
-                        dismiss()
-                    } catch {
-                        remoteDeleteErrorMessage = error.localizedDescription
-                        showRemoteDeleteError = true
-                    }
+                    await deleteLesionSecurely()
                 }
             }
+            
         } message: {
             Text("Tej operacji nie mozna cofnac.")
         }
@@ -369,6 +368,39 @@ struct LesionDetailView: View {
             photoErrorMessage =
                 "Blad importu: \(error.localizedDescription)"
             showPhotoError = true
+        }
+    }
+    @MainActor
+    private func deleteLesionSecurely() async {
+        guard !isDeletingLesion else { return }
+
+        isDeletingLesion = true
+        defer { isDeletingLesion = false }
+
+        do {
+            let authenticated = try await biometricService.authenticate(
+                reason: "Potwierdź tożsamość, aby usunąć znamię i jego zdjęcia."
+            )
+
+            guard authenticated else { return }
+
+            // Sprawdzenie, czy znamię nadal istnieje.
+            guard lesionService.lesions.contains(where: {
+                $0.id == lesionID
+            }) else {
+                return
+            }
+
+            try await lesionService.delete(id: lesionID)
+            dismiss()
+
+        } catch {
+            // Nie wykonujemy usunięcia po anulowaniu
+            // lub nieudanym uwierzytelnieniu.
+            remoteDeleteErrorMessage =
+                "Nie udało się potwierdzić tożsamości lub usunąć znamienia: \(error.localizedDescription)"
+
+            showRemoteDeleteError = true
         }
     }
 }

@@ -13,7 +13,8 @@ struct ShareLesionView: View {
     @State private var shareToRevoke: PatientLesionShare?
 
     private let service = LesionSharingService()
-
+    private let biometricService = BiometricAuthService()
+    
     private var parsedDermatologistID: UUID? {
         UUID(uuidString: dermatologistID.trimmingCharacters(in: .whitespacesAndNewlines))
     }
@@ -158,20 +159,39 @@ struct ShareLesionView: View {
 
     @MainActor
     private func grantAccess() async {
-        guard let id = parsedDermatologistID, !isSaving else { return }
+        guard let id = parsedDermatologistID,
+              !isSaving,
+              !isLoading else {
+            return
+        }
+
         isSaving = true
         defer { isSaving = false }
+
+        let selectedDuration = durationDays
+
         do {
+            let authenticated = try await biometricService.authenticate(
+                reason: "Potwierdź tożsamość, aby udostępnić znamię dermatologowi."
+            )
+
+            guard authenticated else { return }
+
             try await service.shareLesion(
                 lesionID: lesionID,
                 dermatologistID: id,
-                durationDays: durationDays
+                durationDays: selectedDuration
             )
+
             dermatologistID = ""
+
             shares = try await service.getShares(for: lesionID)
-            successMessage = "Udostepnienie zostalo zapisane."
+
+            successMessage = "Udostępnienie zostało zapisane."
+
         } catch {
-            errorMessage = "Nie udalo sie udostepnic: \(error.localizedDescription)"
+            errorMessage =
+                "Nie udało się potwierdzić tożsamości lub udostępnić znamienia: \(error.localizedDescription)"
         }
     }
 

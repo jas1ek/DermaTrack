@@ -62,7 +62,9 @@ final class BiometricAuthService {
 
     // MARK: - Uwierzytelnianie
 
-    func authenticate() async throws -> Bool {
+    func authenticate(
+        reason: String = "Odblokuj dostęp do dokumentacji zmian skórnych w DermaTrack."
+    ) async throws -> Bool {
         let context = LAContext()
 
         context.localizedCancelTitle = "Anuluj"
@@ -78,11 +80,10 @@ final class BiometricAuthService {
 
         return try await context.evaluatePolicy(
             .deviceOwnerAuthentication,
-            localizedReason:
-                "Odblokuj dostęp do dokumentacji zmian skórnych w DermaTrack."
+            localizedReason: reason
         )
     }
-
+    
     // MARK: - Błędy
 
     enum BiometricError: LocalizedError {

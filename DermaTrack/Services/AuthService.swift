@@ -16,6 +16,20 @@ final class AuthService {
 
     private init() {}
 
+    private let installationKey = "dermatrack.installation.initialized.v1"
+
+    func prepareInstallation() async throws {
+        guard !UserDefaults.standard.bool(forKey: installationKey) else {
+            return
+        }
+
+        if (try? await client.auth.session) != nil {
+            try await client.auth.signOut(scope: .local)
+        }
+
+        UserDefaults.standard.set(true, forKey: installationKey)
+    }
+    
     func register(
         email: String,
         password: String

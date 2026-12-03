@@ -47,6 +47,16 @@ final class AuthViewModel: ObservableObject {
 
         defer { isLoading = false }
 
+        do {
+            try await authService.prepareInstallation()
+        } catch {
+            isLoggedIn = false
+            userId = nil
+            userRole = nil
+            errorMessage = "Nie udało się przygotować sesji: \(error.localizedDescription)"
+            return
+        }
+                
         let active = await authService.isLoggedIn()
 
         let id = active
