@@ -6,6 +6,11 @@
 	objectVersion = 110;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		98506F5F30A34FCB0034A63B /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 98506F5E30A34FCB0034A63B /* Supabase */; };
+		98BE0DEF309B98E500BB8BB5 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 98BE0DEE309B98E500BB8BB5 /* PrivacyInfo.xcprivacy */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		98A5B8B530798560001A0C4A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -27,11 +32,25 @@
 		98A5B8A73079855F001A0C4A /* DermaTrack.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DermaTrack.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		98A5B8B430798560001A0C4A /* DermaTrackTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DermaTrackTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		98A5B8BE30798560001A0C4A /* DermaTrackUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DermaTrackUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		98BE0DEE309B98E500BB8BB5 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		98BE0DF5309BA5AA00BB8BB5 /* Exceptions for "DermaTrack" folder in "DermaTrack" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 98A5B8A63079855F001A0C4A /* DermaTrack */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		98A5B8A93079855F001A0C4A /* DermaTrack */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				98BE0DF5309BA5AA00BB8BB5 /* Exceptions for "DermaTrack" folder in "DermaTrack" target */,
+			);
 			path = DermaTrack;
 			sourceTree = "<group>";
 		};
@@ -51,6 +70,7 @@
 		98A5B8A43079855F001A0C4A /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				98506F5F30A34FCB0034A63B /* Supabase in Frameworks */,
 			);
 		};
 		98A5B8B130798560001A0C4A /* Frameworks */ = {
@@ -66,12 +86,21 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		98506F5D30A34FCB0034A63B /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		98A5B89E3079855F001A0C4A = {
 			isa = PBXGroup;
 			children = (
+				98BE0DEE309B98E500BB8BB5 /* PrivacyInfo.xcprivacy */,
 				98A5B8A93079855F001A0C4A /* DermaTrack */,
 				98A5B8B730798560001A0C4A /* DermaTrackTests */,
 				98A5B8C130798560001A0C4A /* DermaTrackUITests */,
+				98506F5D30A34FCB0034A63B /* Frameworks */,
 				98A5B8A83079855F001A0C4A /* Products */,
 			);
 			sourceTree = "<group>";
@@ -103,6 +132,9 @@
 				98A5B8A93079855F001A0C4A /* DermaTrack */,
 			);
 			name = DermaTrack;
+			packageProductDependencies = (
+				98506F5E30A34FCB0034A63B /* Supabase */,
+			);
 			productName = DermaTrack;
 			productReference = 98A5B8A73079855F001A0C4A /* DermaTrack.app */;
 			productType = "com.apple.product-type.application";
@@ -157,7 +189,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2700;
-				LastUpgradeCheck = 2700;
+				LastUpgradeCheck = 2710;
 				TargetAttributes = {
 					98A5B8A63079855F001A0C4A = {
 						CreatedOnToolsVersion = 27.0;
@@ -181,6 +213,9 @@
 			);
 			mainGroup = 98A5B89E3079855F001A0C4A;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				98506F5C30A34D5B0034A63B /* XCRemoteSwiftPackageReference "supabase-swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 98A5B8A83079855F001A0C4A /* Products */;
 			projectDirPath = "";
@@ -197,6 +232,7 @@
 		98A5B8A53079855F001A0C4A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
+				98BE0DEF309B98E500BB8BB5 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 		};
 		98A5B8B230798560001A0C4A /* Resources */ = {
@@ -301,6 +337,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -357,6 +394,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -369,8 +407,14 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = YY9KQ54ZW7;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DermaTrack/Info.plist;
+				INFOPLIST_KEY_NSCameraUsageDescription = "DermaTrack potrzebuje dostępu do aparatu, aby wykonywać zdjęcia zmian skórnych i dokumentować je w czasie.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "DermaTrack korzysta z Face ID, aby chronić dostęp do dokumentacji zmian skórnych.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "DermaTrack korzysta z lokalizacji podczas używania aplikacji, aby wyszukiwać gabinety dermatologiczne w pobliżu.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "DermaTrack potrzebuje dostępu do biblioteki zdjęć, aby umożliwić przeglądanie i dodawanie wybranych fotografii do historii zmian skórnych.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -400,8 +444,14 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = YY9KQ54ZW7;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DermaTrack/Info.plist;
+				INFOPLIST_KEY_NSCameraUsageDescription = "DermaTrack potrzebuje dostępu do aparatu, aby wykonywać zdjęcia zmian skórnych i dokumentować je w czasie.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "DermaTrack korzysta z Face ID, aby chronić dostęp do dokumentacji zmian skórnych.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "DermaTrack korzysta z lokalizacji podczas używania aplikacji, aby wyszukiwać gabinety dermatologiczne w pobliżu.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "DermaTrack potrzebuje dostępu do biblioteki zdjęć, aby umożliwić przeglądanie i dodawanie wybranych fotografii do historii zmian skórnych.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -540,6 +590,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		98506F5C30A34D5B0034A63B /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.5.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		98506F5E30A34FCB0034A63B /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 98506F5C30A34D5B0034A63B /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 98A5B89F3079855F001A0C4A /* Project object */;
 	validationLevel = 1;
