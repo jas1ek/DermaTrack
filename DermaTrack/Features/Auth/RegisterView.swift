@@ -35,7 +35,7 @@ struct RegisterView: View {
                         .textContentType(.emailAddress)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                        
+
 
                     SecureField("Hasło", text: $password)
                         .textContentType(.newPassword)
@@ -169,10 +169,7 @@ struct RegisterView: View {
             """
 
         } catch {
-            message = """
-            Nie udało się zarejestrować konta:
-            \(error.localizedDescription)
-            """
+            message = "Nie udało się zarejestrować konta. Sprawdź dane i połączenie."
         }
     }
 }

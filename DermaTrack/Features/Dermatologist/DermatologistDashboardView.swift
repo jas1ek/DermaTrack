@@ -212,6 +212,7 @@ struct DermatologistDashboardView: View {
                         .textSelection(.enabled)
                 }
             }
+            BiometricSettingsSection()
             Section {
                 Text("Widzisz wyłącznie znamiona i zdjęcia, do których masz aktywny dostęp. Odczyt jest kontrolowany przez polityki Supabase RLS.")
                     .font(.footnote)
@@ -277,7 +278,7 @@ struct DermatologistDashboardView: View {
         } catch {
             guard auth.userId == sessionUserID else { return }
             lesions = []
-            errorMessage = error.localizedDescription
+            errorMessage = "Nie udało się pobrać danych. Spróbuj ponownie."
         }
     }
 }
@@ -348,7 +349,7 @@ private struct DermatologistLesionDetailView: View {
             photos = result
         } catch {
             guard auth.userId == currentID else { return }
-            errorMessage = error.localizedDescription
+            errorMessage = "Nie udało się pobrać danych. Spróbuj ponownie."
         }
     }
 }
@@ -409,7 +410,7 @@ private struct DermatologistPhotoRow: View {
             self.image = image
         } catch {
             guard auth.userId == currentID else { return }
-            errorMessage = error.localizedDescription
+            errorMessage = "Nie udało się pobrać danych. Spróbuj ponownie."
         }
     }
 }

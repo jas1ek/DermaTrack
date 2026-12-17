@@ -35,7 +35,7 @@ final class AuthViewModel: ObservableObject {
             userRole = profile.role
         } catch {
             userRole = nil
-            errorMessage = "Nie można odczytać roli użytkownika: \(error.localizedDescription)"
+            errorMessage = "Nie można odczytać roli użytkownika."
         }
     }
 
@@ -53,10 +53,10 @@ final class AuthViewModel: ObservableObject {
             isLoggedIn = false
             userId = nil
             userRole = nil
-            errorMessage = "Nie udało się przygotować sesji: \(error.localizedDescription)"
+            errorMessage = "Nie udało się przygotować sesji. Spróbuj ponownie."
             return
         }
-                
+
         let active = await authService.isLoggedIn()
 
         let id = active
@@ -110,8 +110,8 @@ final class AuthViewModel: ObservableObject {
             userId = nil
             userRole = nil
 
-            errorMessage = error.localizedDescription
-        
+            errorMessage = "Nie udało się zalogować. Sprawdź dane i połączenie."
+
         }
     }
 
@@ -129,6 +129,11 @@ final class AuthViewModel: ObservableObject {
             isLoggedIn = false
             userId = nil
             userRole = nil
+            do {
+                try LocalDataProtection.clearPhotoCache()
+            } catch {
+                errorMessage = "Wylogowano, ale nie udało się usunąć całego cache."
+            }
 
         } catch {
             errorMessage = "Nie udało się wylogować."

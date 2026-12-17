@@ -16,11 +16,18 @@ final class SupabaseManager {
     let client: SupabaseClient
 
     private init() {
+        // A dedicated ephemeral HTTP session does not persist responses on disk.
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        let session = URLSession(configuration: configuration)
+
         client = SupabaseClient(
             supabaseURL: URL(
                 string: "https://mtakndbmbqiwbgixiqco.supabase.co"
             )!,
-            supabaseKey: "sb_publishable_SMrCg16jpNr6-CoB3yE25Q_szmBGGS3"
+            supabaseKey: "sb_publishable_SMrCg16jpNr6-CoB3yE25Q_szmBGGS3",
+            options: SupabaseClientOptions(global: .init(session: session))
         )
     }
 }

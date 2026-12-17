@@ -7,15 +7,7 @@ struct SettingsView: View {
     @AppStorage("bodySilhouetteStyle")
     private var silhouetteStyle = BodySilhouetteStyle.male.rawValue
 
-    @AppStorage("biometricLockEnabled")
-    private var biometricLockEnabled = false
-
-    @State private var isAuthenticating = false
-    @State private var showAuthError = false
-    @State private var authErrorMessage = ""
     @State private var showLogoutConfirmation = false
-
-    private let biometricService = BiometricAuthService()
 
     var body: some View {
         NavigationStack {
@@ -32,28 +24,7 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Section {
-                    Toggle(isOn: Binding(
-                        get: { biometricLockEnabled },
-                        set: { changeBiometricLock(to: $0) }
-                    )) {
-                        Label("Blokada biometryczna", systemImage: "faceid")
-                    }
-                    .disabled(isAuthenticating)
-
-                    if isAuthenticating {
-                        HStack(spacing: 12) {
-                            ProgressView()
-                            Text("Weryfikowanie tożsamości...")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    LabeledContent("Metoda odblokowania", value: biometricService.biometricName)
-                } header: {
-                    Text("Bezpieczeństwo")
-                } footer: {
-                    Text("Blokada biometryczna nie zastępuje logowania do konta Supabase.")
-                }
+                BiometricSettingsSection()
 
                 Section("Konto") {
                     Button(role: .destructive) {
@@ -76,11 +47,6 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Ustawienia")
-            .alert("Nie udało się zmienić blokady", isPresented: $showAuthError) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(authErrorMessage)
-            }
             .confirmationDialog(
                 "Wylogować się z DermaTrack?",
                 isPresented: $showLogoutConfirmation,
@@ -94,23 +60,50 @@ struct SettingsView: View {
         }
     }
 
+}
+
+// Shared preference on this device for both roles.
+struct BiometricSettingsSection: View {
+    @AppStorage("biometricLockEnabled") private var biometricLockEnabled = false
+    @State private var isAuthenticating = false
+    @State private var showAuthError = false
+    private let biometricService = BiometricAuthService()
+
+    var body: some View {
+        Section {
+            Toggle(isOn: Binding(
+                get: { biometricLockEnabled },
+                set: { changeBiometricLock(to: $0) }
+            )) {
+                Label("Blokada biometryczna", systemImage: "faceid")
+            }
+            .disabled(isAuthenticating)
+            if isAuthenticating { ProgressView("Weryfikowanie tożsamości...") }
+            LabeledContent("Metoda odblokowania", value: biometricService.biometricName)
+        } header: {
+            Text("Bezpieczeństwo")
+        } footer: {
+            Text("Ustawienie dotyczy obu ról na tym urządzeniu. Nie zastępuje logowania do Supabase.")
+        }
+        .alert("Nie udało się zmienić blokady", isPresented: $showAuthError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Potwierdź tożsamość i spróbuj ponownie.")
+        }
+    }
+
     private func changeBiometricLock(to newValue: Bool) {
         guard !isAuthenticating else { return }
         isAuthenticating = true
         Task { @MainActor in
             defer { isAuthenticating = false }
             do {
-                let authenticated = try await biometricService.authenticate()
-                if authenticated {
-                    biometricLockEnabled = newValue
-                } else {
-                    authErrorMessage = "Nie udało się potwierdzić tożsamości."
-                    showAuthError = true
-                }
-            } catch {
-                authErrorMessage = "Uwierzytelnianie nie powiodło się: \(error.localizedDescription)"
-                showAuthError = true
-            }
+                let confirmed = try await biometricService.authenticate(
+                    reason: "Potwierdź zmianę ustawienia blokady DermaTrack."
+                )
+                if confirmed { biometricLockEnabled = newValue }
+                else { showAuthError = true }
+            } catch { showAuthError = true }
         }
     }
 }

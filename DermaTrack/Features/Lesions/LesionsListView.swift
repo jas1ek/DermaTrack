@@ -122,7 +122,8 @@ struct LesionsListView: View {
 
     @MainActor
     private func deleteLesionsSecurely(_ ids: [UUID]) async {
-        guard !isDeleting, !ids.isEmpty else { return }
+        guard !isDeleting, !ids.isEmpty,
+              let account = AuthService.shared.currentUserID() else { return }
 
         isDeleting = true
         defer { isDeleting = false }
@@ -136,9 +137,10 @@ struct LesionsListView: View {
             )
 
             // Anulowanie lub odmowa nie pozwala usunac danych.
-            guard authenticated else { return }
+            guard authenticated, AuthService.shared.currentUserID() == account else { return }
 
             for id in ids {
+                guard AuthService.shared.currentUserID() == account else { return }
                 try await lesionService.delete(id: id)
             }
 
@@ -146,7 +148,7 @@ struct LesionsListView: View {
             // Błąd uwierzytelnienia lub usuwania w Supabase.
             // Nie usuwamy lokalnie znamienia bez potwierdzenia.
 
-            deleteErrorMessage = error.localizedDescription
+            deleteErrorMessage = "Nie udało się potwierdzić tożsamości lub usunąć znamienia."
             showDeleteError = true
         }
     }

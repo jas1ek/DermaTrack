@@ -14,7 +14,7 @@ struct ShareLesionView: View {
 
     private let service = LesionSharingService()
     private let biometricService = BiometricAuthService()
-    
+
     private var parsedDermatologistID: UUID? {
         UUID(uuidString: dermatologistID.trimmingCharacters(in: .whitespacesAndNewlines))
     }
@@ -153,13 +153,14 @@ struct ShareLesionView: View {
         do {
             shares = try await service.getShares(for: lesionID)
         } catch {
-            errorMessage = "Nie mozna pobrac udostepnien: \(error.localizedDescription)"
+            errorMessage = "Nie można pobrać udostępnień."
         }
     }
 
     @MainActor
     private func grantAccess() async {
-        guard let id = parsedDermatologistID,
+        guard let account = AuthService.shared.currentUserID(),
+              let id = parsedDermatologistID,
               !isSaving,
               !isLoading else {
             return
@@ -175,7 +176,7 @@ struct ShareLesionView: View {
                 reason: "Potwierdź tożsamość, aby udostępnić znamię dermatologowi."
             )
 
-            guard authenticated else { return }
+            guard authenticated, AuthService.shared.currentUserID() == account else { return }
 
             try await service.shareLesion(
                 lesionID: lesionID,
@@ -191,7 +192,7 @@ struct ShareLesionView: View {
 
         } catch {
             errorMessage =
-                "Nie udało się potwierdzić tożsamości lub udostępnić znamienia: \(error.localizedDescription)"
+                "Nie udało się potwierdzić tożsamości lub udostępnić znamienia."
         }
     }
 
@@ -205,7 +206,7 @@ struct ShareLesionView: View {
             shares = try await service.getShares(for: lesionID)
             successMessage = "Dostep zostal cofniety."
         } catch {
-            errorMessage = "Nie udalo sie cofnac dostepu: \(error.localizedDescription)"
+            errorMessage = "Nie udało się cofnąć dostępu."
         }
     }
 }

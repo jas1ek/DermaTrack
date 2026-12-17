@@ -68,6 +68,8 @@ final class BiometricAuthService {
         let context = LAContext()
 
         context.localizedCancelTitle = "Anuluj"
+        context.touchIDAuthenticationAllowableReuseDuration = 0
+        defer { context.invalidate() }
 
         var error: NSError?
 
@@ -83,7 +85,7 @@ final class BiometricAuthService {
             localizedReason: reason
         )
     }
-    
+
     // MARK: - Błędy
 
     enum BiometricError: LocalizedError {

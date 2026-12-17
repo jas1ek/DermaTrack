@@ -10,6 +10,13 @@ struct HomeView: View {
                 Text("Monitoruj swoje znamiona i obserwuj zmiany w czasie.")
                     .foregroundStyle(.secondary)
 
+                NavigationLink {
+                    EducationView()
+                } label: {
+                    Label("Materiały edukacyjne", systemImage: "book.closed")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.bordered)
                 Spacer()
             }
             .padding()

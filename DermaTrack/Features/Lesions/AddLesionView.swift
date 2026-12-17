@@ -318,7 +318,7 @@ struct AddLesionView: View {
                 createdLesionID = lesionID
             }
         } catch {
-            lesionErrorMessage = error.localizedDescription
+            lesionErrorMessage = "Nie udało się zapisać zmiany. Sprawdź połączenie i spróbuj ponownie."
             showLesionError = true
             return
         }
