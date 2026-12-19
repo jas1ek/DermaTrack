@@ -96,7 +96,7 @@ final class CameraManager: NSObject, ObservableObject,
                 } catch {
                     self.session.commitConfiguration()
                     self.showError(
-                        "Błąd uruchamiania aparatu: \(error.localizedDescription)"
+                        "Nie udało się uruchomić aparatu."
                     )
                     return
                 }
@@ -137,15 +137,15 @@ final class CameraManager: NSObject, ObservableObject,
     }
 
     // MARK: - Odbiór fotografii
-    
+
 
     nonisolated func photoOutput(
         _ output: AVCapturePhotoOutput,
         didFinishProcessingPhoto photo: AVCapturePhoto,
         error: Error?
     ) {
-        if let error {
-            let message = error.localizedDescription
+        if error != nil {
+            let message = "Nie udało się wykonać fotografii."
 
             Task { @MainActor [weak self] in
                 self?.errorMessage = message

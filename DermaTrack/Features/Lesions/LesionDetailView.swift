@@ -22,8 +22,10 @@ struct LesionDetailView: View {
     @State private var isDeletingLesion = false
 
     private let biometricService = BiometricAuthService()
-    
+
     @State private var photoToDelete: URL?
+    @State private var showDeletePhotoConfirmation = false
+    @State private var isDeletingPhoto = false
 
     @State private var showPhotoError = false
     @State private var photoErrorMessage = ""
@@ -61,7 +63,7 @@ struct LesionDetailView: View {
             do {
                 try await lesionService.refreshPhotos(for: lesionID)
             } catch {
-                photoErrorMessage = error.localizedDescription
+                photoErrorMessage = "Nie udało się pobrać historii zdjęć."
                 showPhotoError = true
             }
         }
@@ -111,7 +113,7 @@ struct LesionDetailView: View {
                     await deleteLesionSecurely()
                 }
             }
-            
+
         } message: {
             Text("Tej operacji nie mozna cofnac.")
         }
@@ -123,24 +125,13 @@ struct LesionDetailView: View {
         // Usuwanie pojedynczego zdjecia
         .confirmationDialog(
             "Usunac wybrane zdjecie?",
-            isPresented: Binding(
-                get: { photoToDelete != nil },
-                set: { if !$0 { photoToDelete = nil } }
-            ),
+            isPresented: $showDeletePhotoConfirmation,
             titleVisibility: .visible
         ) {
             Button("Usun zdjecie", role: .destructive) {
-                if let url = photoToDelete {
-                    Task {
-                        do {
-                            try await lesionService.deletePhoto(at: url, for: lesionID)
-                        } catch {
-                            photoErrorMessage = error.localizedDescription
-                            showPhotoError = true
-                        }
-                    }
-                }
+                guard let url = photoToDelete else { return }
                 photoToDelete = nil
+                Task { await deletePhotoSecurely(url) }
             }
 
             Button("Anuluj", role: .cancel) {
@@ -152,7 +143,7 @@ struct LesionDetailView: View {
 
         // Bledy importowania
         .alert(
-            "Nie udalo sie dodac zdjecia",
+            "Błąd operacji na zdjęciu",
             isPresented: $showPhotoError
         ) {
             Button("OK", role: .cancel) {}
@@ -317,10 +308,12 @@ struct LesionDetailView: View {
 
                 Button(role: .destructive) {
                     photoToDelete = url
+                    showDeletePhotoConfirmation = true
                 } label: {
                     Label("Usun", systemImage: "trash")
                 }
                 .buttonStyle(.borderless)
+                .disabled(isDeletingPhoto || isDeletingLesion)
             }
         }
         .padding(.vertical, 8)
@@ -366,13 +359,14 @@ struct LesionDetailView: View {
 
         } catch {
             photoErrorMessage =
-                "Blad importu: \(error.localizedDescription)"
+                "Nie udało się zaimportować zdjęcia."
             showPhotoError = true
         }
     }
     @MainActor
     private func deleteLesionSecurely() async {
-        guard !isDeletingLesion else { return }
+        guard !isDeletingLesion, !isDeletingPhoto,
+              let account = AuthService.shared.currentUserID() else { return }
 
         isDeletingLesion = true
         defer { isDeletingLesion = false }
@@ -382,7 +376,7 @@ struct LesionDetailView: View {
                 reason: "Potwierdź tożsamość, aby usunąć znamię i jego zdjęcia."
             )
 
-            guard authenticated else { return }
+            guard authenticated, AuthService.shared.currentUserID() == account else { return }
 
             // Sprawdzenie, czy znamię nadal istnieje.
             guard lesionService.lesions.contains(where: {
@@ -398,10 +392,27 @@ struct LesionDetailView: View {
             // Nie wykonujemy usunięcia po anulowaniu
             // lub nieudanym uwierzytelnieniu.
             remoteDeleteErrorMessage =
-                "Nie udało się potwierdzić tożsamości lub usunąć znamienia: \(error.localizedDescription)"
+                "Nie udało się potwierdzić tożsamości lub usunąć znamienia. Sprawdź jego historię i spróbuj ponownie."
 
             showRemoteDeleteError = true
         }
     }
-}
+    @MainActor
+    private func deletePhotoSecurely(_ url: URL) async {
+        guard !isDeletingPhoto, !isDeletingLesion,
+              let account = AuthService.shared.currentUserID() else { return }
+        isDeletingPhoto = true
+        defer { isDeletingPhoto = false }
+        do {
+            let confirmed = try await biometricService.authenticate(
+                reason: "Potwierdź tożsamość, aby usunąć fotografię znamienia."
+            )
+            guard confirmed, AuthService.shared.currentUserID() == account else { return }
+            try await lesionService.deletePhoto(at: url, for: lesionID)
+        } catch {
+            photoErrorMessage = "Nie udało się potwierdzić tożsamości lub usunąć zdjęcia."
+            showPhotoError = true
+        }
+    }
 
+}

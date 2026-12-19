@@ -27,6 +27,9 @@ final class LesionService: ObservableObject {
         }
 
         if activeUserID != userID {
+            if let oldUser = activeUserID {
+                try? FileManager.default.removeItem(at: remoteCacheRoot(for: oldUser))
+            }
             lesions = []
             photoRecords = [:]
             photoVersion += 1
@@ -43,7 +46,7 @@ final class LesionService: ObservableObject {
             lesions = remote
         } catch {
             guard activeUserID == userID else { return }
-            errorMessage = "Nie udało się pobrać znamion: \(error.localizedDescription)"
+            errorMessage = "Nie udało się pobrać znamion. Spróbuj ponownie."
         }
     }
 
@@ -151,10 +154,15 @@ final class LesionService: ObservableObject {
         }
 
         let records = try await photoBackend.getPhotoHistory(for: lesionID)
+        try ensureSession(userID)
         let dir = remotePhotoDirectory(for: lesionID, userID: userID)
         try FileManager.default.createDirectory(
-            at: dir, withIntermediateDirectories: true, attributes: nil
+            at: dir, withIntermediateDirectories: true,
+            attributes: [.protectionKey: FileProtectionType.complete]
         )
+        try LocalDataProtection.protect(LocalDataProtection.photoCacheRoot)
+        try LocalDataProtection.protect(remoteCacheRoot(for: userID))
+        try LocalDataProtection.protect(dir)
         // Brak czesci zdjec w cache? Pobierz je pojedynczo.
         for record in records {
             try ensureSession(userID)
@@ -166,6 +174,7 @@ final class LesionService: ObservableObject {
                     throw PhotoError.invalidImage
                 }
                 try data.write(to: file, options: [.atomic, .completeFileProtection])
+                try LocalDataProtection.protect(file)
             }
         }
         try ensureSession(userID)

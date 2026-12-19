@@ -84,12 +84,7 @@ struct ResetPasswordView: View {
             password = ""
             confirmPassword = ""
         } catch {
-            let errorDescription = error.localizedDescription
-
-            print("PASSWORD RESET ERROR: \(errorDescription)")
-
-            message = "Nie udało się zmienić hasła: \(errorDescription)"
+            message = "Nie udało się zmienić hasła. Sprawdź link, wymagania hasła i połączenie."
         }
     }
 }
-

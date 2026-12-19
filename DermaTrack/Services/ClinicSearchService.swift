@@ -44,7 +44,7 @@ final class ClinicSearchService: NSObject, ObservableObject {
 
     func searchNearUser() {
         errorMessage = nil
-        
+
         switch locationManager.authorizationStatus {
 
         case .notDetermined:
@@ -110,7 +110,7 @@ final class ClinicSearchService: NSObject, ObservableObject {
             try await searchClinics(in: region)
 
         } catch {
-            errorMessage = "Nie udało się wyszukać gabinetów: \(error.localizedDescription)"
+            errorMessage = "Nie udało się wyszukać gabinetów."
         }
     }
 
@@ -201,7 +201,7 @@ extension ClinicSearchService: @preconcurrency CLLocationManagerDelegate {
             do {
                 try await searchClinics(in: region)
             } catch {
-                errorMessage = "Błąd wyszukiwania gabinetów: \(error.localizedDescription)"
+                errorMessage = "Błąd wyszukiwania gabinetów."
             }
         }
     }
@@ -212,6 +212,6 @@ extension ClinicSearchService: @preconcurrency CLLocationManagerDelegate {
     ) {
         pendingNearbySearch = false
         isLoading = false
-        errorMessage = "Nie udało się ustalić lokalizacji: \(error.localizedDescription)"
+        errorMessage = "Nie udało się ustalić lokalizacji."
     }
 }
